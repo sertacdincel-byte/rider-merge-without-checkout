@@ -1,20 +1,37 @@
-<idea-plugin>
+<idea-plugin url="https://github.com/sertacdincel-byte/rider-merge-without-checkout">
   <id>com.bytelab.nocheckout</id>
   <name>Merge Without Checkout</name>
   <version>0.3.0</version>
   <vendor>Bytelab</vendor>
   <description><![CDATA[
-    <p>Merges one branch into another, solves the conflicts and pushes, without checking the branch out. No file of the project changes, so Unity does not import or compile anything.</p>
+    <p>Merges one Git branch into another, solves the conflicts and pushes, without checking the branch out. No file of the project changes, so Unity does not import or compile anything.</p>
     <ul>
-      <li>Right-click a branch: <b>Merge Another Branch into This (No Checkout)</b>.</li>
-      <li>In a pull request that has conflicts: <b>Without checkout</b>, beside Rider's own Resolve.</li>
-      <li>Files in conflict are red in the list of changes of the pull request. <b>Show Conflict</b> opens both sides and their common ancestor, read-only.</li>
-      <li>Conflicts open in the IDE's own three-way merge window.</li>
-      <li>Nothing but the push changes a branch, and it never forces.</li>
-      <li>Binary, deleted, renamed and Git LFS files in conflict are not solved; the plugin says which ones and stops.</li>
+      <li><b>From the branch menu:</b> right-click a branch and choose <b>Merge Another Branch into This (No Checkout)</b>.</li>
+      <li><b>In a pull request with conflicts:</b> <b>Without checkout</b>, beside Rider's own Resolve.</li>
+      <li><b>Conflicts at a glance:</b> files in conflict are red in the list of changes of the pull request. <b>Show Conflict</b> opens both sides and their common ancestor, read-only.</li>
+      <li><b>Rider's merge window:</b> conflicts open in the IDE's own three-way merge.</li>
+      <li><b>Safe:</b> nothing but the push changes a branch, and it never forces.</li>
     </ul>
-    <p>Needs Git 2.38 or later.</p>
+    <p><b>Getting started:</b> Right-click the branch that should receive the merge, in the branch popup or in the tree beside the Git log.</p>
+    <p><b>Requirements:</b> Git 2.38 or later. Binary, deleted, renamed and Git LFS files in conflict are not solved; the plugin says which ones and stops.</p>
+    <p><a href="https://github.com/sertacdincel-byte/rider-merge-without-checkout#readme">Documentation</a> &middot; <a href="https://github.com/sertacdincel-byte/rider-merge-without-checkout/blob/main/README.tr.md">T&uuml;rk&ccedil;e</a> &middot; <a href="https://github.com/sertacdincel-byte/rider-merge-without-checkout/issues">Report an issue</a></p>
   ]]></description>
+  <change-notes><![CDATA[
+    <p><b>0.3.0</b></p>
+    <ul>
+      <li>In a pull request with conflicts, the files in conflict are red in the list of changes.</li>
+      <li><b>Show Conflict</b> opens the pull request, the common ancestor and the base branch side by side, read-only. <b>Show conflicts</b> lists all of them.</li>
+      <li>Plugin icon.</li>
+    </ul>
+    <p><b>0.2.0</b></p>
+    <ul>
+      <li><b>Without checkout</b> in a pull request with conflicts, also for branches that were never fetched and for forks that are a remote of the project.</li>
+    </ul>
+    <p><b>0.1.0</b></p>
+    <ul>
+      <li>First version: merge, solve conflicts, commit and push without a checkout.</li>
+    </ul>
+  ]]></change-notes>
   <idea-version since-build="263"/>
   <dependencies>
     <plugin id="com.intellij.modules.platform"/>

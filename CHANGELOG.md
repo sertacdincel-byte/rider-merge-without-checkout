@@ -5,6 +5,7 @@
 - In a pull request with conflicts, the files in conflict are red in Rider's own list of changes, with the word "conflict".
 - **Show Conflict** in the right-click menu of such a file opens the pull request, the common ancestor and the base branch side by side, read-only. **Show conflicts**, beside Without checkout, lists all of them.
 - For binary, Git LFS, deleted and renamed files it says what the conflict is. Looking changes no branch, no file and not the index.
+- Plugin icon, and a clearer description with links to the documentation.
 
 ## 0.2.0 — 2026-12-27
 

@@ -134,6 +134,7 @@ if ($RepositoryUrl) {
     <name>$(& $esc $info.name)</name>
     <vendor>$(& $esc $info.vendor)</vendor>
     <description><![CDATA[$($info.description.'#cdata-section')]]></description>
+    <change-notes><![CDATA[$($info.'change-notes'.'#cdata-section')]]></change-notes>
   </plugin>
 </plugins>
 "@
