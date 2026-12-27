@@ -13,10 +13,13 @@ Bir git branch'ini diğerine, o branch'e geçmeden merge eden Rider plugin'i. Co
 
 **Pull request içinde:** Rider'ın Pull Requests penceresinde "Branch has conflicts that must be resolved" yazıyorsa, Rider'ın kendi Resolve'unun yanındaki **Without checkout**'a tıkla. Base branch, PR'ın branch'ine merge edilir ve push'tan sonra ekran yenilenir. Aynısı başlığın sağ tık menüsünde de var: **Resolve Conflicts Without Checkout...**
 
+**Sadece conflict'lere bakmak için:** conflict olan dosyalar PR'ın değişiklik listesinde kırmızıdır ve yanlarında "conflict" yazar. Dosyaya sağ tıklayıp **Show Conflict** de: PR'daki hali, ortak ata ve base branch'teki hali yan yana, salt okunur açılır. Without checkout'un yanındaki **Show conflicts** hepsini listeler, değişiklik listesinde olmayanları da. İşaretler, Rider PR'ı her yenilediğinde güncellenir.
+
 Her pencerede yön yazar, örneğin `feature ← main`: soldaki alır.
 
 ## Bilmekte fayda var
 
+- Conflict'lere bakmak sunucudan yalnızca eksik nesneleri çeker: hiçbir branch, dosya ya da index değişmez.
 - Push'a kadar hiçbir branch değişmez. İptal edersen geriye yalnızca git'in kendi temizlediği sahipsiz nesneler kalır. Asla force push yapılmaz.
 - Bu arada başkası push'larsa merge onun üstüne yeniden yapılır. Değişmeyen dosyalardaki çözümler korunur.
 - Hedefin kendi commit'i yoksa merge commit'i oluşmaz, branch sadece ileri alınır (fast-forward).
@@ -27,7 +30,7 @@ Her pencerede yön yazar, örneğin `feature ← main`: soldaki alır.
 - Çözülmeyen, bunun yerine mesajda adı yazılan conflict'ler: binary dosyalar, Git LFS dosyaları, iki tarafta farklı şekilde silinen, adı değişen ya da eklenen dosyalar, submodule'ler, UTF-8 olmayan ya da satır sonları karışık metinler. Böyle tek bir conflict bütün merge'i durdurur.
 
 - Fork'tan gelen PR, o fork projede remote olarak ekliyse çalışır; değilse plugin bunu söyleyip durur.
-- Rider'da PR içindeki bağlantı için resmi bir yer yok, satır adından bulunuyor. Bir Rider güncellemesinden sonra plugin güncellenene kadar kaybolabilir. Branch menüsü bundan etkilenmez.
+- Rider'da PR içindeki bağlantılar ve kırmızı işaretler için resmi bir yer yok, satır adından bulunuyorlar. Bir Rider güncellemesinden sonra plugin güncellenene kadar kaybolabilirler. Branch menüsü bundan etkilenmez.
 
 Rider 2026.3 (build 263) ve Git 2.38 veya üstü gerekir. Git, WSL'de değil Windows'ta kurulu olmalı.
 

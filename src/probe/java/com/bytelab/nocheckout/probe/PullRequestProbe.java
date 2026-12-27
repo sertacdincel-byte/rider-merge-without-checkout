@@ -17,10 +17,14 @@ import com.intellij.ui.content.ContentFactory;
 import com.intellij.util.ui.UIUtil;
 import git4idea.remote.GitRemoteUrlCoordinates;
 import git4idea.repo.GitRemote;
+import kotlin.Unit;
 import kotlinx.coroutines.CoroutineScope;
 import kotlinx.coroutines.CoroutineScopeKt;
 import kotlinx.coroutines.Dispatchers;
+import kotlinx.coroutines.channels.BufferOverflow;
+import kotlinx.coroutines.flow.MutableSharedFlow;
 import kotlinx.coroutines.flow.MutableStateFlow;
+import kotlinx.coroutines.flow.SharedFlowKt;
 import kotlinx.coroutines.flow.StateFlowKt;
 import org.jetbrains.plugins.github.api.GHRepositoryCoordinates;
 import org.jetbrains.plugins.github.api.GHRepositoryPath;
@@ -57,7 +61,9 @@ final class PullRequestProbe {
     private static final GHRepositoryPath PATH = new GHRepositoryPath("team", "game");
     private final Probe p;
     private final AtomicInteger reloads = new AtomicInteger();
-    private volatile GHPullRequest shown;
+    volatile GHPullRequest shown;
+    long number = 7;
+    final MutableSharedFlow<Unit> reload = SharedFlowKt.MutableSharedFlow(1, 0, BufferOverflow.DROP_OLDEST);
 
     PullRequestProbe(Probe p) {
         this.p = p;
@@ -68,6 +74,7 @@ final class PullRequestProbe {
         ActionGroup menu = (ActionGroup) ActionManager.getInstance().getAction("Github.PullRequest.Details.Popup");
         p.check(menu != null && java.util.Arrays.stream(((com.intellij.openapi.actionSystem.DefaultActionGroup) menu).getChildActionsOrStubs()).anyMatch(a -> "MergeWithoutCheckout.PullRequest".equals(ActionManager.getInstance().getId(a))), "in the menu of a pull request");
         link();
+        new ConflictListProbe(p, this).run();
     }
 
     private GitRemoteUrlCoordinates here() {
@@ -123,7 +130,7 @@ final class PullRequestProbe {
             statuses.add(row[0]);
             details.add(statuses);
         });
-        p.check(Probe.within(10, () -> links(row[0]).equals(List.of("Resolve", "Without checkout"))), "the link is in Rider's row, once: " + links(row[0]) + " in " + Probe.texts(row[0]));
+        p.check(Probe.within(10, () -> links(row[0]).equals(List.of("Resolve", "Without checkout", "Show conflicts"))), "the links are in Rider's row, once: " + links(row[0]) + " in " + Probe.texts(row[0]));
         draw(row[0], 420, "row-420.png");
         draw(row[0], 300, "row-300.png");
         ApplicationManager.getApplication().invokeAndWait(() -> {
@@ -131,11 +138,11 @@ final class PullRequestProbe {
             parent.remove(row[0]);
             parent.add(row[0]);
         });
-        p.check(links(row[0]).size() == 2, "still once after the view was built anew");
+        p.check(links(row[0]).size() == 3, "still once after the view was built anew");
         conflicts.setValue(false);
         p.check(Probe.within(10, () -> links(row[0]).isEmpty()), "hidden with Resolve: " + links(row[0]));
         conflicts.setValue(true);
-        p.check(Probe.within(10, () -> links(row[0]).size() == 2), "and back with it: " + links(row[0]));
+        p.check(Probe.within(10, () -> links(row[0]).size() == 3), "and back with it: " + links(row[0]));
 
         // Nobody fetched "pull" here yet.
         p.check(p.repository.getBranches().findRemoteBranch("origin/pull") == null, "the branch is unknown here before");
@@ -202,25 +209,25 @@ final class PullRequestProbe {
     }
 
     /** What Rider's own details view offers to actions. */
-    private final class Details extends JPanel implements UiDataProvider {
+    final class Details extends JPanel implements UiDataProvider {
         Details() {
             super(new BorderLayout());
         }
 
         @Override
         public void uiDataSnapshot(DataSink sink) {
-            GHPRDetailsDataProvider details = fake(GHPRDetailsDataProvider.class, Map.of(), "getLoadedDetails");
+            GHPRDetailsDataProvider details = fake(GHPRDetailsDataProvider.class, Map.of("getDetailsNeedReloadSignal", reload, "getMergeabilityNeedsReloadSignal", reload), "getLoadedDetails");
             GHPRDataProvider provider = fake(GHPRDataProvider.class, Map.of("getDetailsData", details), null);
             GHPRDataContext data = make(GHPRDataContext.class, Map.of(
                     "dataProviderRepository", fake(GHPRDataProviderRepository.class, Map.of("findDataProvider", provider), null),
                     "repositoryDataService", fake(GHPRRepositoryDataService.class, Map.of("getRemoteCoordinates", here(), "getRepositoryCoordinates", new GHRepositoryCoordinates(GithubServerPath.DEFAULT_SERVER, PATH)), null)));
-            sink.set(GHPRActionKeys.getPULL_REQUEST_ID(), new GHPRIdentifier("id", 7));
+            sink.set(GHPRActionKeys.getPULL_REQUEST_ID(), new GHPRIdentifier("id", number));
             sink.set(GHPRActionKeys.getPULL_REQUESTS_CONNECTED_PROJECT_VM(), fake(GHPRConnectedProjectViewModel.class, Map.of("getDataContext", data), null));
             sink.set(GHPRDetailsLoadingViewModel.Companion.getDATA_KEY(), fake(GHPRDetailsLoadingViewModel.class, Map.of(), null));
         }
     }
 
-    private <T> T fake(Class<T> type, Map<String, Object> answers, String pullRequest) {
+    <T> T fake(Class<T> type, Map<String, Object> answers, String pullRequest) {
         return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (self, method, args) -> {
             if (method.getName().equals(pullRequest)) return shown;
             if (method.getName().equals("requestReload")) reloads.incrementAndGet();
@@ -230,8 +237,12 @@ final class PullRequestProbe {
         }));
     }
 
-    private static GHPullRequest pull(String head, String from) {
-        Map<String, Object> values = new java.util.HashMap<>(Map.of("headRefName", head, "baseRefName", "main", "baseRepository", repository("team/game"), "number", 7L));
+    static GHPullRequest pull(String head, String from) {
+        return pull(head, from, "");
+    }
+
+    static GHPullRequest pull(String head, String from, String commit) {
+        Map<String, Object> values = new java.util.HashMap<>(Map.of("headRefName", head, "baseRefName", "main", "baseRepository", repository("team/game"), "number", 7L, "headRefOid", commit));
         if (from != null) values.put("headRepository", repository(from));
         return make(GHPullRequest.class, values);
     }

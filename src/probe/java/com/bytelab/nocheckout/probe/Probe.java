@@ -176,7 +176,7 @@ public final class Probe extends ModernApplicationStarter {
         return expand(group, context);
     }
 
-    private Map<String, Presentation> expand(ActionGroup group, DataContext context) {
+    Map<String, Presentation> expand(ActionGroup group, DataContext context) {
         PresentationFactory looks = new PresentationFactory();
         Map<String, Presentation> shown = new TreeMap<>();
         ApplicationManager.getApplication().invokeAndWait(() -> {
@@ -545,7 +545,15 @@ public final class Probe extends ModernApplicationStarter {
         return s;
     }
 
-    private static boolean onScreen(BooleanSupplier test) {
+    static List<String> lines(Path in, String... args) {
+        try {
+            return git(in, args).lines().toList();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    static boolean onScreen(BooleanSupplier test) {
         boolean[] answer = {false};
         ApplicationManager.getApplication().invokeAndWait(() -> answer[0] = test.getAsBoolean());
         return answer[0];

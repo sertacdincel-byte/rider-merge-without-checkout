@@ -1,13 +1,14 @@
 <idea-plugin>
   <id>com.bytelab.nocheckout</id>
   <name>Merge Without Checkout</name>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
   <vendor>Bytelab</vendor>
   <description><![CDATA[
     <p>Merges one branch into another, solves the conflicts and pushes, without checking the branch out. No file of the project changes, so Unity does not import or compile anything.</p>
     <ul>
       <li>Right-click a branch: <b>Merge Another Branch into This (No Checkout)</b>.</li>
       <li>In a pull request that has conflicts: <b>Without checkout</b>, beside Rider's own Resolve.</li>
+      <li>Files in conflict are red in the list of changes of the pull request. <b>Show Conflict</b> opens both sides and their common ancestor, read-only.</li>
       <li>Conflicts open in the IDE's own three-way merge window.</li>
       <li>Nothing but the push changes a branch, and it never forces.</li>
       <li>Binary, deleted, renamed and Git LFS files in conflict are not solved; the plugin says which ones and stops.</li>

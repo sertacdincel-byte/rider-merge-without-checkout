@@ -32,6 +32,13 @@ public record Ends(GitRemoteBranch head, GitRemoteBranch base, String problem) {
         return new Ends(new GitStandardRemoteBranch(head, pr.getHeadRefName()), new GitStandardRemoteBranch(base, pr.getBaseRefName()), null);
     }
 
+    /** The branch of a pull request, with its owner when it comes from a fork. */
+    static String label(GHPullRequest pr) {
+        GHRepository from = pr.getHeadRepository(), to = pr.getBaseRepository();
+        boolean fork = from != null && to != null && !from.getNameWithOwner().equalsIgnoreCase(to.getNameWithOwner());
+        return fork ? from.getOwner().getLogin() + ":" + pr.getHeadRefName() : pr.getHeadRefName();
+    }
+
     private static Ends problem(String why) {
         return new Ends(null, null, why);
     }

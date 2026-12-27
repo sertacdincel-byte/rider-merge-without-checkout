@@ -13,10 +13,13 @@ A Rider plugin that merges one git branch into another, lets you solve the confl
 
 **In a pull request:** when Rider's Pull Requests window says "Branch has conflicts that must be resolved", click **Without checkout** beside Rider's own Resolve. The base branch is merged into the branch of the pull request, and the view is loaded again after the push. The same is in the right-click menu of the title: **Resolve Conflicts Without Checkout...**
 
+**To only look at the conflicts:** the files in conflict are red in the list of changes of the pull request, with the word "conflict". Right-click one and choose **Show Conflict**: the pull request, the common ancestor and the base branch open side by side, read-only. **Show conflicts**, beside Without checkout, lists all of them, also those that are not in the list of changes. The marks follow every new state of the pull request that Rider loads.
+
 Every window shows the direction, such as `feature ← main`: the left one receives.
 
 ## Good to know
 
+- Looking at conflicts fetches the missing objects from the server and nothing else: no branch, file or index changes.
 - Until the push no branch changes, and cancelling leaves only unreferenced objects that git cleans up by itself. The push never forces.
 - When somebody else pushes in the meantime, the merge is made again on top of that. Answers for files that did not change are kept.
 - When the target has no commits of its own it is only moved forward (fast-forward), without a merge commit.
@@ -27,7 +30,7 @@ Every window shows the direction, such as `feature ← main`: the left one recei
 - Not solved, and named in a message instead: binary files, Git LFS files, files deleted, renamed or added differently on both sides, submodules, and text that is not UTF-8 or has mixed line endings. One such conflict stops the whole merge.
 
 - A pull request from a fork works when that fork is a remote of the project; otherwise the plugin says so and stops.
-- Rider has no official place for the link in a pull request; it is found by the name of that row. After an update of Rider it could be missing until this plugin follows. The menu of a branch does not depend on it.
+- Rider has no official place for the links and the red marks in a pull request; they are found by the name of that row. After an update of Rider they could be missing until this plugin follows. The menu of a branch does not depend on it.
 
 Needs Rider 2026.3 (build 263) and Git 2.38 or later, installed on Windows itself (not WSL).
 
@@ -43,5 +46,5 @@ Or download the zip from [the latest release](https://github.com/sertacdincel-by
 
 - `src/main` is the git part. It knows nothing of Rider; `src/test` tries it in throwaway repositories.
 - `src/plugin` has the menu item and the windows.
-- `src/github` has the link in pull requests. It is a module of its own, left out where Rider's GitHub plugin is disabled.
+- `src/github` has the links and the red marks in pull requests. It is a module of its own, left out where Rider's GitHub plugin is disabled.
 - `./build.ps1 -Probe` also merges inside an isolated Rider, in repositories made for that, and saves pictures of the windows in `build/rider`. Windows may flash up.

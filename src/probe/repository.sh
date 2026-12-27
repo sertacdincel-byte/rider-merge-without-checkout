@@ -41,5 +41,7 @@ cd ..
 git clone -q server.git other
 cd other
 # A branch only the server has.
-git switch -q --no-track -c pull origin/behind; printf 'pull\n' > one.cs; git -c user.name=o -c user.email=o@example.com commit -qam "on pull"; git push -q origin pull
+git switch -q --no-track -c pull origin/behind; printf 'pull\n' > one.cs; git -c user.name=o -c user.email=o@example.com commit -qam "on pull"; git push -q origin pull pull:refs/pull/7/head
+# The pull request to look at: two texts, a scene, a binary and a deleted file are in conflict, one file is not.
+git switch -q --no-track -c look origin/behind; printf 'a\nlook\nc\n' > Assets/Oyuncu.cs; printf 'x: look\n' > Assets/Main.unity; printf 'look\n' > one.cs; git rm -q two.cs; printf '\000look' > logo.png; echo fine > fine.cs; git add -A; git -c user.name=o -c user.email=o@example.com commit -qm "on look"; git push -q origin look look:refs/pull/8/head
 git switch -q refused; printf 'somebody\n' > two.cs; git -c user.name=o -c user.email=o@example.com commit -qam "somebody else"

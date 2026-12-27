@@ -10,9 +10,7 @@ import com.intellij.diff.merge.MergeResult;
 import com.intellij.icons.AllIcons;
 import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.editor.EditorFactory;
-import com.intellij.openapi.fileTypes.FileType;
 import com.intellij.openapi.fileTypes.FileTypeManager;
-import com.intellij.openapi.fileTypes.PlainTextFileType;
 import com.intellij.openapi.ui.DialogWrapper;
 import com.intellij.openapi.ui.Messages;
 import com.intellij.ui.ColoredTableCellRenderer;
@@ -153,7 +151,7 @@ final class ConflictsDialog extends DialogWrapper {
         // Not a file: whatever is typed here stays in memory.
         Document result = EditorFactory.getInstance().createDocument(s.base().text());
         try {
-            DiffManager.getInstance().showMerge(flow.project, DiffRequestFactory.getInstance().createMergeRequest(flow.project, type(name), result,
+            DiffManager.getInstance().showMerge(flow.project, DiffRequestFactory.getInstance().createMergeRequest(flow.project, FileTypes.of(name), result,
                     List.of(s.ours().text(), s.base().text(), s.theirs().text()), c.path() + "   " + flow.direction(),
                     List.of("Target: " + flow.targetName(), "Result", "Source: " + flow.sourceName()), r -> {
                         if (r == MergeResult.CANCEL) return;
@@ -170,12 +168,6 @@ final class ConflictsDialog extends DialogWrapper {
                 break;
             }
         refresh();
-    }
-
-    /** Rider's backend fails on a scene that is not a file, so those are shown as plain text. */
-    private static FileType type(String name) {
-        FileType t = FileTypeManager.getInstance().getFileTypeByFileName(name);
-        return t.equals(FileTypeManager.getInstance().getFileTypeByFileName("x.unity")) ? PlainTextFileType.INSTANCE : t;
     }
 
     @Override

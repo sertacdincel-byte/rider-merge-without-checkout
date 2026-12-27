@@ -115,7 +115,7 @@ if ($Probe) {
     & (Join-Path (git --exec-path) '..\..\..\bin\bash.exe') (Join-Path $root 'src\probe\repository.sh').Replace('\', '/') $repositories.Replace('\', '/')
     if ($LASTEXITCODE) { throw 'the repositories for the probe could not be made' }
     $report = Join-Path $iso 'probe.txt'
-    Start-Rider @('nocheckoutProbe', "`"$report`"", "`"$repositories`"") 150
+    Start-Rider @('nocheckoutProbe', "`"$report`"", "`"$repositories`"") 300
     if (Test-Path $report) { Get-Content $report -Encoding UTF8 }
     if (-not (Test-Path $report) -or (Get-Content $report -Tail 1) -ne 'OK') { throw 'the plugin found problems inside Rider' }
 }

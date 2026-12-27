@@ -7,18 +7,19 @@ import java.util.Arrays;
 
 /** A text file taken apart, so that an edited version can be written the way the original was. {@code text} only has \n. */
 public record Text(String text, boolean bom, String eol) {
+    static final String BINARY = "binary file", LFS = "stored in Git LFS";
     private static final byte[] BOM = {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF};
 
     /** Why this content cannot be merged as text, or null. {@code written}: the result takes over this file's line endings. */
     public static String problem(byte[] b, boolean written) {
-        for (byte x : b) if (x == 0) return "binary file";
+        for (byte x : b) if (x == 0) return BINARY;
         String s;
         try {
             s = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(b)).toString();
         } catch (CharacterCodingException e) {
             return "not saved as UTF-8";
         }
-        if (s.startsWith("version https://git-lfs.github.com/spec/")) return "stored in Git LFS";
+        if (s.startsWith("version https://git-lfs.github.com/spec/")) return LFS;
         String lf = s.replace("\r\n", "\n");
         if (lf.indexOf('\r') >= 0) return "unusual line endings";
         // Writing it back would change lines nobody touched.

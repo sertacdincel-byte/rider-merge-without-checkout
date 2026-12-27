@@ -39,6 +39,7 @@ public final class CoreTest {
         Map<String, Scenario> all = new TreeMap<>(Map.of(
                 "conflict", CoreTest::conflict, "simple kinds", CoreTest::simpleKinds, "unsupported", CoreTest::unsupported, "unsupported alone", CoreTest::unsupportedAlone,
                 "text", CoreTest::text, "renamed", CoreTest::renamed, "push", CoreTest::push, "local branch", CoreTest::localBranch, "again", CoreTest::again, "history", CoreTest::history));
+        all.putAll(Map.of("look", CoreTest::look, "look at names", CoreTest::lookAtNames));
         Path temp = Files.createTempDirectory("nocheckout-test");
         int failed = 0, checks = 0;
         try (ExecutorService pool = Executors.newFixedThreadPool(5)) {
@@ -473,6 +474,86 @@ public final class CoreTest {
         } catch (GitException e) {
             check(e.getMessage().contains("b.cs"), "asks for b.cs: " + e.getMessage());
         }
+    }
+
+    private Map<String, Clash> clashes() throws Exception {
+        Map<String, Clash> found = new TreeMap<>();
+        for (Clash c : new Clashes(git).find("origin/feature", "origin/main")) found.put(c.path(), c);
+        return found;
+    }
+
+    private Clash.View view(Clash c) throws Exception {
+        return new Clashes(git).view(c);
+    }
+
+    private void look() throws Exception {
+        diverge(() -> {
+            write("text.cs", "a\r\nb\r\nc\n");
+            write("bin.png", "\0base");
+            write("gone here.cs", "1\n");
+            write("gone there.cs", "there\n");
+            write("lfs.dat", "version https://git-lfs.github.com/spec/v1\noid sha256:0\n");
+            write("clean.cs", "1\n2\n3\n4\n5\n6\n7\n");
+        }, () -> {
+            write("text.cs", "a\r\nfeature\r\nc\n");
+            write("bin.png", "\0feature");
+            Files.delete(work.resolve("gone here.cs"));
+            write("gone there.cs", "2\n");
+            write("lfs.dat", "version https://git-lfs.github.com/spec/v1\noid sha256:1\n");
+            write("clean.cs", "one\n2\n3\n4\n5\n6\n7\n");
+            write("Klasör/yeni ğ.cs", "feature\n");
+        }, () -> {
+            write("text.cs", "a\r\nmain\r\nc\n");
+            write("bin.png", "\0main");
+            write("gone here.cs", "3\n");
+            Files.delete(work.resolve("gone there.cs"));
+            write("lfs.dat", "version https://git-lfs.github.com/spec/v1\noid sha256:2\n");
+            write("clean.cs", "1\n2\n3\n4\n5\n6\nseven\n");
+            write("Klasör/yeni ğ.cs", "main\n");
+        });
+        write("clean.cs", "edited and not committed\n");
+        git("status");
+        String before = state();
+        Map<String, Clash> all = clashes();
+        equal(new ArrayList<>(all.keySet()), List.of("Klasör/yeni ğ.cs", "bin.png", "gone here.cs", "gone there.cs", "lfs.dat", "text.cs"), "files in conflict");
+        equal(view(all.get("text.cs")), new Clash.View("a\nb\nc\n", "a\nfeature\nc\n", "a\nmain\nc\n", null, "mixed line endings"), "three versions");
+        equal(all.get("text.cs").reason(), "changed on both sides", "plain conflict");
+        equal(view(all.get("Klasör/yeni ğ.cs")), new Clash.View(null, "feature\n", "main\n", null, null), "added on both sides");
+        equal(view(all.get("gone here.cs")), new Clash.View("1\n", null, "3\n", null, null), "deleted in the target");
+        equal(view(all.get("gone there.cs")), new Clash.View("there\n", "2\n", null, null, null), "deleted in the source");
+        equal(view(all.get("bin.png")).obstacle(), "binary file", "binary");
+        equal(view(all.get("lfs.dat")).obstacle(), "stored in Git LFS", "lfs");
+        equal(state(), before, "looking changes nothing");
+        equal(new Clashes(git).find("origin/feature~1", "origin/main"), List.of(), "no conflict");
+    }
+
+    private void lookAtNames() throws Exception {
+        String body = "1\n2\n3\n4\n5\n6\n7\n8\n";
+        diverge(() -> {
+            write("renamed there.cs", body);
+            write("renamed here.cs", body + "x\n");
+            write("twice.cs", body + "y\n");
+        }, () -> {
+            write("renamed there.cs", body.replace("4", "F"));
+            Files.move(work.resolve("renamed here.cs"), work.resolve("new here.cs"));
+            write("new here.cs", body.replace("4", "F") + "x\n");
+            Files.move(work.resolve("twice.cs"), work.resolve("twice F.cs"));
+            write("thing", "file\n");
+        }, () -> {
+            Files.move(work.resolve("renamed there.cs"), work.resolve("new there.cs"));
+            write("new there.cs", body.replace("4", "M"));
+            write("renamed here.cs", body.replace("4", "M") + "x\n");
+            Files.move(work.resolve("twice.cs"), work.resolve("twice M.cs"));
+            write("thing/in.cs", "folder\n");
+        });
+        Map<String, Clash> all = clashes();
+        equal(new ArrayList<>(all.keySet()), List.of("new here.cs", "renamed there.cs", "thing", "twice F.cs"), "the names a pull request shows");
+        check(all.get("renamed there.cs").names().contains("new there.cs"), "with the name of the source: " + all.get("renamed there.cs"));
+        check(all.get("new here.cs").names().contains("renamed here.cs"), "with the old name: " + all.get("new here.cs"));
+        check(all.get("twice F.cs").names().containsAll(List.of("twice.cs", "twice M.cs")) && all.get("twice F.cs").reason().startsWith("renamed"), "one conflict of three names: " + all.get("twice F.cs"));
+        equal(view(all.get("twice F.cs")), new Clash.View(body + "y\n", body + "y\n", body + "y\n", null, null), "all versions of a file renamed twice");
+        equal(view(all.get("renamed there.cs")).theirs(), body.replace("4", "M"), "the renamed version");
+        equal(view(all.get("thing")).ours(), "file\n", "a file where the source has a folder");
     }
 
     private void history() throws Exception {

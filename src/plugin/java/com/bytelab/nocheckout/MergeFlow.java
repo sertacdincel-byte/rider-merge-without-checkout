@@ -21,8 +21,6 @@ import com.intellij.openapi.vcs.VcsNotifier;
 import com.intellij.ui.ColoredListCellRenderer;
 import git4idea.GitLocalBranch;
 import git4idea.GitRemoteBranch;
-import git4idea.config.GitExecutable;
-import git4idea.config.GitExecutableManager;
 import git4idea.repo.GitRepository;
 
 import java.util.ArrayList;
@@ -85,12 +83,11 @@ public final class MergeFlow {
 
     /** With both branches chosen. On the UI thread. {@code changed} runs there too, once the target on the server contains the source. */
     public static void begin(Project project, GitRepository repository, GitRemoteBranch target, GitRemoteBranch source, Runnable changed) {
-        GitExecutable git = GitExecutableManager.getInstance().getExecutable(project);
-        if (!(git instanceof GitExecutable.Local)) {
-            Messages.showErrorDialog(project, "This only works with a git installed on this computer, not with " + git + ".", TITLE);
-            return;
+        try {
+            new MergeFlow(project, repository, target, source, LocalGit.of(repository), changed).prepare();
+        } catch (GitException e) {
+            Messages.showErrorDialog(project, e.getMessage(), TITLE);
         }
-        new MergeFlow(project, repository, target, source, new Git(git.getExePath(), repository.getRoot().toNioPath()), changed).prepare();
     }
 
     String targetName() {
