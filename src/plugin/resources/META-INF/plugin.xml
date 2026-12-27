@@ -1,0 +1,34 @@
+<idea-plugin>
+  <id>com.bytelab.nocheckout</id>
+  <name>Merge Without Checkout</name>
+  <version>0.1.0</version>
+  <vendor>Bytelab</vendor>
+  <description><![CDATA[
+    <p>Merges one branch into another, solves the conflicts and pushes, without checking the branch out. No file of the project changes, so Unity does not import or compile anything.</p>
+    <ul>
+      <li>Right-click a branch: <b>Merge Another Branch into This (No Checkout)</b>.</li>
+      <li>Conflicts open in the IDE's own three-way merge window.</li>
+      <li>Nothing but the push changes a branch, and it never forces.</li>
+      <li>Binary, deleted, renamed and Git LFS files in conflict are not solved; the plugin says which ones and stops.</li>
+    </ul>
+    <p>Needs Git 2.38 or later.</p>
+  ]]></description>
+  <idea-version since-build="263"/>
+  <dependencies>
+    <plugin id="com.intellij.modules.platform"/>
+    <plugin id="Git4Idea"/>
+    <module name="intellij.platform.vcs"/>
+    <module name="intellij.platform.vcs.core"/>
+    <module name="intellij.platform.vcs.shared"/>
+    <module name="intellij.platform.vcs.impl"/>
+    <module name="intellij.platform.vcs.impl.shared"/>
+    <module name="intellij.platform.vcs.dvcs"/>
+    <module name="intellij.vcs.git.backend"/>
+    <module name="intellij.vcs.git.shared"/>
+  </dependencies>
+  <actions>
+    <action id="MergeWithoutCheckout.MergeInto" class="com.bytelab.nocheckout.MergeIntoAction" text="Merge Another Branch into This (No Checkout)...">
+      <add-to-group group-id="Git.Branch.Backend" relative-to-action="Git.CreateNewWorkingTree" anchor="before"/>
+    </action>
+  </actions>
+</idea-plugin>

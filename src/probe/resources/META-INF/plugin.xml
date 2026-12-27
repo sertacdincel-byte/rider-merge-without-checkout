@@ -1,0 +1,26 @@
+<idea-plugin>
+  <id>com.bytelab.nocheckout.probe</id>
+  <name>Merge Without Checkout Probe</name>
+  <version>1</version>
+  <vendor>Bytelab</vendor>
+  <description>Tries the plugin inside a windowless Rider. Never part of the distribution.</description>
+  <idea-version since-build="263"/>
+  <dependencies>
+    <plugin id="com.intellij.modules.platform"/>
+    <plugin id="Git4Idea"/>
+    <plugin id="com.bytelab.nocheckout"/>
+    <module name="intellij.platform.vcs"/>
+    <module name="intellij.platform.vcs.core"/>
+    <module name="intellij.platform.vcs.shared"/>
+    <module name="intellij.platform.vcs.impl"/>
+    <module name="intellij.platform.vcs.impl.shared"/>
+    <module name="intellij.platform.vcs.dvcs"/>
+    <module name="intellij.platform.vcs.log"/>
+    <module name="intellij.platform.vcs.log.impl"/>
+    <module name="intellij.vcs.git.backend"/>
+    <module name="intellij.vcs.git.shared"/>
+  </dependencies>
+  <extensions defaultExtensionNs="com.intellij">
+    <appStarter id="nocheckoutProbe" implementation="com.bytelab.nocheckout.probe.Probe"/>
+  </extensions>
+</idea-plugin>
