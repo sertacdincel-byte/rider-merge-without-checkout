@@ -28,8 +28,11 @@ Needs Rider 2026.3 (build 263) and Git 2.38 or later, installed on Windows itsel
 
 ## Install
 
-1. `./build.ps1`
-2. Rider: Settings > Plugins > gear > Install Plugin from Disk, choose `build/distributions/MergeWithoutCheckout-<version>.zip`, restart.
+Settings > Plugins > gear > Manage Plugin Repositories, add
+`https://github.com/sertacdincel-byte/rider-merge-without-checkout/releases/latest/download/updatePlugins.xml`,
+then install *Merge Without Checkout* from the Marketplace tab. Updates arrive by themselves.
+
+Or download the zip from [the latest release](https://github.com/sertacdincel-byte/rider-merge-without-checkout/releases/latest) and use Install Plugin from Disk.
 
 ## Build
 

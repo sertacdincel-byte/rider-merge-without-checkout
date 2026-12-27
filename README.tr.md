@@ -28,5 +28,8 @@ Rider 2026.3 (build 263) ve Git 2.38 veya üstü gerekir. Git, WSL'de değil Win
 
 ## Kurulum
 
-1. `./build.ps1`
-2. Rider: Settings > Plugins > dişli > Install Plugin from Disk, `build/distributions/MergeWithoutCheckout-<sürüm>.zip` dosyasını seç, yeniden başlat.
+Settings > Plugins > dişli > Manage Plugin Repositories, şu adresi ekle:
+`https://github.com/sertacdincel-byte/rider-merge-without-checkout/releases/latest/download/updatePlugins.xml`
+Sonra Marketplace sekmesinden *Merge Without Checkout*'u kur. Güncellemeler kendiliğinden gelir.
+
+Ya da [son sürümden](https://github.com/sertacdincel-byte/rider-merge-without-checkout/releases/latest) zip'i indir ve Install Plugin from Disk ile kur.

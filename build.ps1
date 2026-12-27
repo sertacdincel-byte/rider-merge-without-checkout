@@ -96,7 +96,8 @@ if ($Probe) {
     Start-Rider @('nocheckoutProbe', "`"$report`"", "`"$repositories`"") 150
     if (Test-Path $report) { Get-Content $report -Encoding UTF8 }
     if (-not (Test-Path $report) -or (Get-Content $report -Tail 1) -ne 'OK') { throw 'the plugin found problems inside Rider' }
-}Write-Host "Built $zipPath"
+}
+Write-Host "Built $zipPath"
 Write-Host ('SHA-256 ' + (Get-FileHash $zipPath -Algorithm SHA256).Hash)
 
 if ($RepositoryUrl) {
