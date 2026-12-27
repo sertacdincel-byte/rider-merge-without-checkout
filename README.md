@@ -11,6 +11,8 @@ A Rider plugin that merges one git branch into another, lets you solve the confl
 3. The plugin fetches both branches and merges what is on the server. Conflicts are listed; **Resolve...** opens Rider's three-way merge window.
 4. Check the message, then **Commit and Push**.
 
+**In a pull request:** when Rider's Pull Requests window says "Branch has conflicts that must be resolved", click **Without checkout** beside Rider's own Resolve. The base branch is merged into the branch of the pull request, and the view is loaded again after the push. The same is in the right-click menu of the title: **Resolve Conflicts Without Checkout...**
+
 Every window shows the direction, such as `feature ← main`: the left one receives.
 
 ## Good to know
@@ -23,6 +25,9 @@ Every window shows the direction, such as `feature ← main`: the left one recei
 - Scenes, prefabs and assets are merged as text, with a warning. Open them in Unity afterwards.
 - A file keeps its line endings and byte order mark. Commits are signed when `commit.gpgsign` is on. Commit hooks do not run; push hooks do.
 - Not solved, and named in a message instead: binary files, Git LFS files, files deleted, renamed or added differently on both sides, submodules, and text that is not UTF-8 or has mixed line endings. One such conflict stops the whole merge.
+
+- A pull request from a fork works when that fork is a remote of the project; otherwise the plugin says so and stops.
+- Rider has no official place for the link in a pull request; it is found by the name of that row. After an update of Rider it could be missing until this plugin follows. The menu of a branch does not depend on it.
 
 Needs Rider 2026.3 (build 263) and Git 2.38 or later, installed on Windows itself (not WSL).
 
@@ -38,4 +43,5 @@ Or download the zip from [the latest release](https://github.com/sertacdincel-by
 
 - `src/main` is the git part. It knows nothing of Rider; `src/test` tries it in throwaway repositories.
 - `src/plugin` has the menu item and the windows.
+- `src/github` has the link in pull requests. It is a module of its own, left out where Rider's GitHub plugin is disabled.
 - `./build.ps1 -Probe` also merges inside an isolated Rider, in repositories made for that, and saves pictures of the windows in `build/rider`. Windows may flash up.

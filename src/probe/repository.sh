@@ -34,7 +34,12 @@ git switch -q ahead; git commit -q --allow-empty -m "not pushed"; git switch -q 
 git branch -q only-local
 # Made from a branch on the server, as "git switch -c other-name origin/feature" does: it follows that one under another name.
 git switch -q -c other-name --track origin/feature; git commit -q --allow-empty -m "own work"; git switch -q main
+# On the server and as a local branch with a commit of its own, but unknown here as a branch of the server.
+git switch -q --no-track -c parted origin/behind; echo parted > parted.cs; git add -A; git commit -qm "on parted"; git push -q origin parted; git commit -q --allow-empty -m "not pushed"; git update-ref -d refs/remotes/origin/parted; git switch -q main
 echo "edited, not committed" >> other.cs
 cd ..
-git clone -q -b refused server.git other
-cd other; printf 'somebody\n' > two.cs; git -c user.name=o -c user.email=o@example.com commit -qam "somebody else"
+git clone -q server.git other
+cd other
+# A branch only the server has.
+git switch -q --no-track -c pull origin/behind; printf 'pull\n' > one.cs; git -c user.name=o -c user.email=o@example.com commit -qam "on pull"; git push -q origin pull
+git switch -q refused; printf 'somebody\n' > two.cs; git -c user.name=o -c user.email=o@example.com commit -qam "somebody else"

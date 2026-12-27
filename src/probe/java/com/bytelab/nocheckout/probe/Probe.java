@@ -40,7 +40,6 @@ import java.awt.Graphics2D;
 import java.awt.Window;
 import java.awt.image.BufferedImage;
 import java.io.PrintStream;
-import java.net.JarURLConnection;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -67,10 +66,10 @@ public final class Probe extends ModernApplicationStarter {
     private int problems;
     /** The script no longer fits what is on the screen: waiting for more is pointless. */
     private static volatile boolean lost;
-    private Path work, server, pictures;
-    private Project project;
-    private GitRepository repository;
-    private final List<String> notifications = new CopyOnWriteArrayList<>(), dialogs = new CopyOnWriteArrayList<>();
+    Path work, server, pictures;
+    Project project;
+    GitRepository repository;
+    final List<String> notifications = new CopyOnWriteArrayList<>(), dialogs = new CopyOnWriteArrayList<>();
 
     @Override
     public boolean isHeadless() {
@@ -101,7 +100,7 @@ public final class Probe extends ModernApplicationStarter {
         return Unit.INSTANCE;
     }
 
-    private void check(boolean ok, String what) {
+    void check(boolean ok, String what) {
         if (!ok) problems++;
         if (!ok && what.startsWith("window without")) lost = true;
         out.println((ok ? "ok      " : "PROBLEM ") + what);
@@ -129,6 +128,7 @@ public final class Probe extends ModernApplicationStarter {
         merge();
         failures();
         kinds();
+        new PullRequestProbe(this).run();
         Map<String, String> after = files();
         check(before.equals(after), "no file of the project changed, and none was written again");
         check(git(work, "status", "--porcelain").equals("M other.cs") || git(work, "status", "--porcelain").equals(" M other.cs"), "the uncommitted edit is as it was: " + git(work, "status", "--porcelain"));
@@ -374,21 +374,21 @@ public final class Probe extends ModernApplicationStarter {
 
     private void begin(String target, String source) {
         GitRemoteBranch to = repository.getBranches().findRemoteBranch("origin/" + target), from = repository.getBranches().findRemoteBranch("origin/" + source);
-        ApplicationManager.getApplication().invokeAndWait(() -> MergeFlow.begin(project, repository, to, from));
+        ApplicationManager.getApplication().invokeAndWait(() -> MergeFlow.begin(project, repository, to, from, () -> {}));
     }
 
     // ---- windows
 
-    private interface Answer {
+    interface Answer {
         boolean give(Dialog d) throws Exception;
     }
 
-    private record Step(Predicate<Dialog> window, Answer answer) {
+    record Step(Predicate<Dialog> window, Answer answer) {
     }
 
-    private final ConcurrentLinkedQueue<Step> script = new ConcurrentLinkedQueue<>();
+    final ConcurrentLinkedQueue<Step> script = new ConcurrentLinkedQueue<>();
 
-    private void expect(String title, Answer answer) {
+    void expect(String title, Answer answer) {
         // A merge window is ready once its result can be applied.
         expect(d -> String.valueOf(d.getTitle()).contains(title) && (buttons(d).stream().noneMatch(b -> "Apply Changes".equals(b.getText())) || enabled(d, "Apply Changes")), answer);
     }
@@ -415,6 +415,11 @@ public final class Probe extends ModernApplicationStarter {
                     ApplicationManager.getApplication().invokeLater(() -> {
                         try {
                             if (!d.isShowing()) return;
+                            // Rider's own survey, which a new Rider shows at some point.
+                            if (String.valueOf(d.getTitle()).contains("Feedback")) {
+                                d.dispose();
+                                return;
+                            }
                             Step s = script.peek();
                             boolean fits = s != null && s.window.test(d);
                             if (!fits && !tired) return;
@@ -457,7 +462,7 @@ public final class Probe extends ModernApplicationStarter {
         return buttons(d).stream().anyMatch(b -> text.equals(b.getText()) && b.isEnabled());
     }
 
-    private static boolean press(Dialog d, String text) {
+    static boolean press(Dialog d, String text) {
         for (JButton b : buttons(d)) if (text.equals(b.getText()) && b.isEnabled()) {
             b.doClick();
             return true;
@@ -479,7 +484,7 @@ public final class Probe extends ModernApplicationStarter {
         check(false, "the merge window has an editor to type in");
     }
 
-    private static String texts(Component c) {
+    static String texts(Component c) {
         StringBuilder b = new StringBuilder();
         if (c instanceof JTextComponent t) b.append(t.getText().replaceAll("<[^>]*>", " ").replaceAll("\\s+", " ")).append(' ');
         else if (c instanceof JLabel l && l.getText() != null) b.append(l.getText().replaceAll("<[^>]*>", " ")).append(' ');
@@ -501,11 +506,11 @@ public final class Probe extends ModernApplicationStarter {
     /** Loads every class of the plugin and what its members mention, as Rider would when it needs them. */
     private void classes() throws Exception {
         int n = 0;
-        try (var jar = ((JarURLConnection) MergeFlow.class.getResource("MergeFlow.class").openConnection()).getJarFile()) {
+        for (Class<?> one : List.of(MergeFlow.class, com.bytelab.nocheckout.github.ConflictRows.class)) try (var jar = new java.util.jar.JarFile(com.intellij.openapi.application.PathManager.getJarPathForClass(one))) {
             for (var e : java.util.Collections.list(jar.entries())) {
                 if (!e.getName().endsWith(".class")) continue;
                 try {
-                    Class<?> c = Class.forName(e.getName().replace('/', '.').replaceAll("\\.class$", ""), true, MergeFlow.class.getClassLoader());
+                    Class<?> c = Class.forName(e.getName().replace('/', '.').replaceAll("\\.class$", ""), true, one.getClassLoader());
                     c.getDeclaredMethods();
                     c.getDeclaredFields();
                     c.getDeclaredConstructors();
@@ -530,7 +535,7 @@ public final class Probe extends ModernApplicationStarter {
         return all;
     }
 
-    private static String git(Path in, String... args) throws Exception {
+    static String git(Path in, String... args) throws Exception {
         List<String> c = new ArrayList<>(List.of("git"));
         c.addAll(List.of(args));
         Process p = new ProcessBuilder(c).directory(in.toFile()).redirectErrorStream(true).start();
@@ -546,7 +551,7 @@ public final class Probe extends ModernApplicationStarter {
         return answer[0];
     }
 
-    private static boolean within(int seconds, BooleanSupplier done) throws InterruptedException {
+    static boolean within(int seconds, BooleanSupplier done) throws InterruptedException {
         for (int i = 0; i < seconds * 10; i++, Thread.sleep(100)) {
             if (done.getAsBoolean()) return true;
             if (lost) throw new IllegalStateException("stopped: a window was not answered");

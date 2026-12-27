@@ -11,6 +11,8 @@ Bir git branch'ini diğerine, o branch'e geçmeden merge eden Rider plugin'i. Co
 3. Plugin iki branch'i fetch eder ve sunucudaki hallerini merge eder. Conflict'ler listelenir; **Resolve...** Rider'ın üç panelli merge penceresini açar.
 4. Mesajı kontrol et, sonra **Commit and Push**.
 
+**Pull request içinde:** Rider'ın Pull Requests penceresinde "Branch has conflicts that must be resolved" yazıyorsa, Rider'ın kendi Resolve'unun yanındaki **Without checkout**'a tıkla. Base branch, PR'ın branch'ine merge edilir ve push'tan sonra ekran yenilenir. Aynısı başlığın sağ tık menüsünde de var: **Resolve Conflicts Without Checkout...**
+
 Her pencerede yön yazar, örneğin `feature ← main`: soldaki alır.
 
 ## Bilmekte fayda var
@@ -23,6 +25,9 @@ Her pencerede yön yazar, örneğin `feature ← main`: soldaki alır.
 - Scene, prefab ve asset dosyaları metin olarak, uyarıyla merge edilir. Sonrasında Unity'de aç.
 - Dosyanın satır sonları ve BOM'u korunur. `commit.gpgsign` açıksa commit imzalanır. Commit hook'ları çalışmaz, push hook'ları çalışır.
 - Çözülmeyen, bunun yerine mesajda adı yazılan conflict'ler: binary dosyalar, Git LFS dosyaları, iki tarafta farklı şekilde silinen, adı değişen ya da eklenen dosyalar, submodule'ler, UTF-8 olmayan ya da satır sonları karışık metinler. Böyle tek bir conflict bütün merge'i durdurur.
+
+- Fork'tan gelen PR, o fork projede remote olarak ekliyse çalışır; değilse plugin bunu söyleyip durur.
+- Rider'da PR içindeki bağlantı için resmi bir yer yok, satır adından bulunuyor. Bir Rider güncellemesinden sonra plugin güncellenene kadar kaybolabilir. Branch menüsü bundan etkilenmez.
 
 Rider 2026.3 (build 263) ve Git 2.38 veya üstü gerekir. Git, WSL'de değil Windows'ta kurulu olmalı.
 

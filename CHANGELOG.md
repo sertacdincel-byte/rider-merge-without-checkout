@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 — 2026-12-27
+
+- In a pull request with conflicts: **Without checkout**, beside Rider's own Resolve. It merges the base branch into the branch of the pull request and loads the view again after the push. Also in the right-click menu of the title.
+- Works for branches that were never fetched, and for forks that are a remote of the project.
+
 ## 0.1.0 — 2026-12-27
 
 First version.

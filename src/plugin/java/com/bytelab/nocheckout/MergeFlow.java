@@ -35,13 +35,14 @@ import javax.swing.JList;
 
 /** One merge, from choosing the source to the push. Until the push nothing but unreferenced git objects is written. */
 public final class MergeFlow {
-    static final String TITLE = "Merge Without Checkout";
+    public static final String TITLE = "Merge Without Checkout";
     private static final String ID = "merge.without.checkout";
 
     final Project project;
     private final GitRepository repository;
     private final GitRemoteBranch target, source;
     private final Merges merges;
+    private final Runnable changed;
 
     /** Answers by path. They survive a new preview as long as the three versions of the file stay the same. */
     final Map<String, Resolution> resolved = new LinkedHashMap<>();
@@ -51,12 +52,13 @@ public final class MergeFlow {
     Preview preview;
     String message;
 
-    private MergeFlow(Project project, GitRepository repository, GitRemoteBranch target, GitRemoteBranch source, Git git) {
+    private MergeFlow(Project project, GitRepository repository, GitRemoteBranch target, GitRemoteBranch source, Git git, Runnable changed) {
         this.project = project;
         this.repository = repository;
         this.target = target;
         this.source = source;
         this.merges = new Merges(git);
+        this.changed = changed;
         this.message = "Merge branch '" + source.getNameForRemoteOperations() + "' into " + target.getNameForRemoteOperations();
     }
 
@@ -77,18 +79,18 @@ public final class MergeFlow {
                 })
                 .setNamerForFiltering(b -> Branches.label(repository, b))
                 .setSelectedValue(sources.getFirst(), true)
-                .setItemChosenCallback(b -> begin(project, repository, target, b))
+                .setItemChosenCallback(b -> begin(project, repository, target, b, () -> {}))
                 .createPopup().showCenteredInCurrentWindow(project);
     }
 
-    /** With both branches chosen. On the UI thread. */
-    public static void begin(Project project, GitRepository repository, GitRemoteBranch target, GitRemoteBranch source) {
+    /** With both branches chosen. On the UI thread. {@code changed} runs there too, once the target on the server contains the source. */
+    public static void begin(Project project, GitRepository repository, GitRemoteBranch target, GitRemoteBranch source, Runnable changed) {
         GitExecutable git = GitExecutableManager.getInstance().getExecutable(project);
         if (!(git instanceof GitExecutable.Local)) {
             Messages.showErrorDialog(project, "This only works with a git installed on this computer, not with " + git + ".", TITLE);
             return;
         }
-        new MergeFlow(project, repository, target, source, new Git(git.getExePath(), repository.getRoot().toNioPath())).prepare();
+        new MergeFlow(project, repository, target, source, new Git(git.getExePath(), repository.getRoot().toNioPath()), changed).prepare();
     }
 
     String targetName() {
@@ -183,7 +185,10 @@ public final class MergeFlow {
 
     private void show() {
         switch (preview.kind()) {
-            case UP_TO_DATE -> VcsNotifier.getInstance(project).notifySuccess(ID, TITLE, escape(targetName() + " already contains everything of " + sourceName() + "."));
+            case UP_TO_DATE -> {
+                VcsNotifier.getInstance(project).notifySuccess(ID, TITLE, escape(targetName() + " already contains everything of " + sourceName() + "."));
+                changed.run();
+            }
             case UNSUPPORTED -> unsupported();
             case CONFLICTS -> conflicts();
             case CLEAN, FAST_FORWARD -> confirm(null);
@@ -253,6 +258,7 @@ public final class MergeFlow {
     private void done(String commit, Preview p, List<String> moved) {
         VcsNotifier.getInstance(project).notifySuccess(ID, escape(targetName() + " \u2190 " + sourceName()),
                 escape((p.kind() == Kind.FAST_FORWARD ? "Fast-forwarded to " : "Merged and pushed as ") + commit.substring(0, 8) + "." + (moved.isEmpty() ? "" : " Your local " + String.join(", ", moved) + " was updated too.")));
+        changed.run();
     }
 
     static String count(int n, String what) {

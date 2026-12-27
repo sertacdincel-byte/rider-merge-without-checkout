@@ -13,11 +13,11 @@ $root = $PSScriptRoot
 $javac = Join-Path $RiderHome 'jbr\bin\javac.exe'
 $java = Join-Path $RiderHome 'jbr\bin\java.exe'
 if (-not (Test-Path $javac)) { throw "javac not found at $javac; pass -RiderHome" }
-$ide = (@("$RiderHome\lib") + ('platform-vcs-plugin', 'vcs-git' | ForEach-Object { "$RiderHome\plugins\$_\lib" }) | ForEach-Object { "$_\*;$_\modules\*" }) -join ';'
+$ide = (@("$RiderHome\lib") + ('platform-vcs-plugin', 'vcs-git', 'vcs-github' | ForEach-Object { "$RiderHome\plugins\$_\lib" }) | ForEach-Object { "$_\*;$_\modules\*" }) -join ';'
 
 $build = Join-Path $root 'build'
 if (Test-Path $build) { Remove-Item $build -Recurse -Force }
-$classes, $tests, $plugin = 'classes', 'test-classes', 'plugin' | ForEach-Object { (New-Item -ItemType Directory -Force (Join-Path $build $_)).FullName }
+$classes, $tests, $plugin, $github = 'classes', 'test-classes', 'plugin', 'github' | ForEach-Object { (New-Item -ItemType Directory -Force (Join-Path $build $_)).FullName }
 function Invoke-Javac([string]$Sources, [string]$Out, [string]$Classpath, [string[]]$Options) {
     $files = @(Get-ChildItem (Join-Path $root $Sources) -Recurse -Filter *.java | ForEach-Object { $_.FullName })
     $cp = if ($Classpath) { @('-cp', $Classpath) } else { @() }
@@ -27,9 +27,11 @@ function Invoke-Javac([string]$Sources, [string]$Out, [string]$Classpath, [strin
 Invoke-Javac 'src\main\java' $classes '' @('-Xlint:all')
 Invoke-Javac 'src\test\java' $tests $classes @('-Xlint:all')
 Invoke-Javac 'src\plugin\java' $plugin "$classes;$ide" @('-nowarn', '-proc:none')
+Invoke-Javac 'src\github\java' $github "$classes;$plugin;$ide" @('-nowarn', '-proc:none')
 & $java '-Dstdout.encoding=UTF-8' -cp "$classes;$tests" com.bytelab.nocheckout.core.CoreTest
 if ($LASTEXITCODE) { throw 'core tests failed' }
 Copy-Item (Join-Path $root 'src\plugin\resources\*') $plugin -Recurse
+Copy-Item (Join-Path $root 'src\github\resources\*') $github -Recurse
 [xml]$descriptor = Get-Content (Join-Path $plugin 'META-INF\plugin.xml') -Encoding UTF8
 $info = $descriptor.'idea-plugin'
 $version = $info.version
@@ -37,30 +39,43 @@ $version = $info.version
 # javac sees every jar of Rider, the installed plugin only the modules it declares; a missing one would be a NoClassDefFoundError there.
 if (-not $Jdeps) { $Jdeps = Get-ChildItem "$env:ProgramFiles\Java\*\bin\jdeps.exe" -ErrorAction Ignore | Select-Object -First 1 -ExpandProperty FullName }
 if ($Jdeps) {
-    $used = & $Jdeps --multi-release 21 --ignore-missing-deps -verbose:package -cp "$classes;$RiderHome\lib\*;$RiderHome\plugins\platform-vcs-plugin\lib\modules\*;$RiderHome\plugins\vcs-git\lib\*;$RiderHome\plugins\vcs-git\lib\modules\*" $plugin | Select-String '->\s+(?:com\.intellij|git4idea)\S*\s+(\S+\.jar)\s*$' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique
-    if (-not $used) { throw 'jdeps found no use of Rider at all' }
     # Part of the platform's own class loader and closed to plugins: declaring it keeps the plugin from loading.
-    $embedded = @('core', 'core.impl', 'core.ui', 'editor.ui', 'diff', 'ide', 'ide.core', 'ide.impl', 'util.ui', 'analysis' | ForEach-Object { "intellij.platform.$_" })
-    $declared = @($info.dependencies.module.name)
-    $missing = @($used | Where-Object { $_ -like 'intellij.*' } | ForEach-Object { $_ -replace '\.jar$' } | Where-Object { $_ -notin $declared -and $_ -notin $embedded })
-    if ($missing) { throw "plugin.xml does not declare: $($missing -join ', ')" }
-    Write-Host "Rider jars used: $($used -join ', ')"
+    $embedded = @('core', 'core.impl', 'core.ui', 'editor.ui', 'diff', 'ide', 'ide.core', 'ide.impl', 'util', 'util.ui', 'analysis' | ForEach-Object { "intellij.platform.$_" })
+    # These come with the plugin they belong to.
+    $owners = @{ 'intellij.vcs.github' = 'org.jetbrains.plugins.github' }
+    foreach ($part in @($plugin, $info), @($github, ([xml](Get-Content (Join-Path $github 'com.bytelab.nocheckout.github.xml') -Encoding UTF8)).'idea-plugin')) {
+        $used = & $Jdeps --multi-release 21 --ignore-missing-deps -verbose:package -cp "$classes;$plugin;$RiderHome\lib\*;$RiderHome\plugins\platform-vcs-plugin\lib\modules\*;$RiderHome\plugins\vcs-git\lib\*;$RiderHome\plugins\vcs-git\lib\modules\*;$RiderHome\plugins\vcs-github\lib\*" $part[0] | Select-String '->\s+(?:com\.intellij|git4idea|org\.jetbrains\.plugins|kotlinx)\S*\s+(\S+\.jar)\s*$' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique
+        if (-not $used) { throw 'jdeps found no use of Rider at all' }
+        $declared = @($part[1].dependencies.module.name) + @($part[1].dependencies.plugin.id)
+        $missing = @($used | Where-Object { $_ -like 'intellij.*' } | ForEach-Object { $_ -replace '\.jar$' } | Where-Object { $_ -notin $declared -and $_ -notin $embedded -and $owners[$_] -notin $declared })
+        if ($missing) { throw "$(Split-Path $part[0] -Leaf) does not declare: $($missing -join ', ')" }
+        Write-Host "Rider jars used by $(Split-Path $part[0] -Leaf): $($used -join ', ')"
+    }
 } else { Write-Warning 'jdeps not found: the module dependencies in plugin.xml were not checked' }
 
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
-$jar = Join-Path $build 'mergewithoutcheckout.jar'
-$z = [IO.Compression.ZipFile]::Open($jar, 'Create')
-try {
-    foreach ($dir in $classes, $plugin) {
-        foreach ($f in Get-ChildItem $dir -Recurse -File) {
-            [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $f.FullName, $f.FullName.Substring($dir.Length).TrimStart('\').Replace('\', '/')) | Out-Null
+function New-Jar([string]$Path, [string[]]$Folders) {
+    $z = [IO.Compression.ZipFile]::Open($Path, 'Create')
+    try {
+        foreach ($dir in $Folders) {
+            foreach ($f in Get-ChildItem $dir -Recurse -File) {
+                [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $f.FullName, $f.FullName.Substring($dir.Length).TrimStart('\').Replace('\', '/')) | Out-Null
+            }
         }
-    }
-} finally { $z.Dispose() }
+    } finally { $z.Dispose() }
+}
+$jar = Join-Path $build 'mergewithoutcheckout.jar'
+New-Jar $jar $classes, $plugin
+# A part of its own, which Rider leaves out where its GitHub plugin is disabled.
+$githubJar = Join-Path $build 'com.bytelab.nocheckout.github.jar'
+New-Jar $githubJar $github
 $dist = (New-Item -ItemType Directory -Force (Join-Path $build 'distributions')).FullName
 $zipPath = Join-Path $dist "MergeWithoutCheckout-$version.zip"
 $z = [IO.Compression.ZipFile]::Open($zipPath, 'Create')
-try { [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $jar, 'MergeWithoutCheckout/lib/mergewithoutcheckout.jar') | Out-Null } finally { $z.Dispose() }
+try {
+    [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $jar, 'MergeWithoutCheckout/lib/mergewithoutcheckout.jar') | Out-Null
+    [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $githubJar, 'MergeWithoutCheckout/lib/modules/com.bytelab.nocheckout.github.jar') | Out-Null
+} finally { $z.Dispose() }
 
 # A Rider of its own, with separate settings and no window, has to accept the plugin; it logs the reason when it does not.
 $iso = (New-Item -ItemType Directory -Force (Join-Path $build 'rider')).FullName
@@ -76,15 +91,22 @@ function Start-Rider([string[]]$Arguments, [int]$Seconds) {
     # Its browser helpers can outlive it and keep files here open. Only this Rider's have this folder on their command line.
     Get-CimInstance Win32_Process -Filter "Name='cef_server.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($iso) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction Ignore }
 }
-Start-Rider @('listBundledPlugins', "`"$iso\bundled.txt`"") 60
-$log = Get-Content (Join-Path $iso 'log\idea.log') -Encoding UTF8
-$log | Select-String 'com\.bytelab\.nocheckout.*(isn.t loaded|not visible|depends on)' | Select-Object -First 3 | ForEach-Object { Write-Warning $_.Line }
-if (-not ($log | Select-String 'Loaded custom plugins:.*Merge Without Checkout \(')) { throw 'Rider did not load the plugin' }
-Write-Host 'Rider loads the plugin'
+function Assert-Loads([string]$Where) {
+    Start-Rider @('listBundledPlugins', "`"$iso\bundled.txt`"") 60
+    $log = Get-Content (Join-Path $iso 'log\idea.log') -Encoding UTF8
+    $log | Select-String 'com\.bytelab\.nocheckout.*(isn.t loaded|not visible|depends on)' | Select-Object -First 3 | ForEach-Object { Write-Warning $_.Line }
+    if (-not ($log | Select-String 'Loaded custom plugins:.*Merge Without Checkout \(')) { throw "Rider $Where did not load the plugin" }
+    Write-Host "Rider $Where loads the plugin"
+}
+$disabled = Join-Path (New-Item -ItemType Directory -Force (Join-Path $iso 'config')).FullName 'disabled_plugins.txt'
+[IO.File]::WriteAllText($disabled, "org.jetbrains.plugins.github`n")
+Assert-Loads 'without its GitHub plugin'
+Remove-Item $disabled, (Join-Path $iso 'log\idea.log')
+Assert-Loads 'with everything'
 
 if ($Probe) {
     $probeClasses = (New-Item -ItemType Directory -Force (Join-Path $build 'probe-classes')).FullName
-    Invoke-Javac 'src\probe\java' $probeClasses "$classes;$plugin;$ide" @('-nowarn', '-proc:none')
+    Invoke-Javac 'src\probe\java' $probeClasses "$classes;$plugin;$github;$ide" @('-nowarn', '-proc:none')
     Copy-Item (Join-Path $root 'src\probe\resources\*') $probeClasses -Recurse
     # Only now: the very first start of a new Rider would stop at its welcome wizard.
     $lib = (New-Item -ItemType Directory -Force (Join-Path $iso 'plugins\MergeWithoutCheckoutProbe\lib')).FullName

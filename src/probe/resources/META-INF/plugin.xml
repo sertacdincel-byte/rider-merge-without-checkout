@@ -9,6 +9,10 @@
     <plugin id="com.intellij.modules.platform"/>
     <plugin id="Git4Idea"/>
     <plugin id="com.bytelab.nocheckout"/>
+    <plugin id="org.jetbrains.plugins.github"/>
+    <module name="com.bytelab.nocheckout.github" namespace="bytelab"/>
+    <module name="intellij.libraries.kotlinx.coroutines.core"/>
+    <module name="intellij.platform.collaborationTools"/>
     <module name="intellij.platform.vcs"/>
     <module name="intellij.platform.vcs.core"/>
     <module name="intellij.platform.vcs.shared"/>

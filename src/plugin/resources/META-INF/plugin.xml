@@ -1,12 +1,13 @@
 <idea-plugin>
   <id>com.bytelab.nocheckout</id>
   <name>Merge Without Checkout</name>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
   <vendor>Bytelab</vendor>
   <description><![CDATA[
     <p>Merges one branch into another, solves the conflicts and pushes, without checking the branch out. No file of the project changes, so Unity does not import or compile anything.</p>
     <ul>
       <li>Right-click a branch: <b>Merge Another Branch into This (No Checkout)</b>.</li>
+      <li>In a pull request that has conflicts: <b>Without checkout</b>, beside Rider's own Resolve.</li>
       <li>Conflicts open in the IDE's own three-way merge window.</li>
       <li>Nothing but the push changes a branch, and it never forces.</li>
       <li>Binary, deleted, renamed and Git LFS files in conflict are not solved; the plugin says which ones and stops.</li>
@@ -26,6 +27,9 @@
     <module name="intellij.vcs.git.backend"/>
     <module name="intellij.vcs.git.shared"/>
   </dependencies>
+  <content namespace="bytelab">
+    <module name="com.bytelab.nocheckout.github" loading="optional"/>
+  </content>
   <actions>
     <action id="MergeWithoutCheckout.MergeInto" class="com.bytelab.nocheckout.MergeIntoAction" text="Merge Another Branch into This (No Checkout)...">
       <add-to-group group-id="Git.Branch.Backend" relative-to-action="Git.CreateNewWorkingTree" anchor="before"/>
