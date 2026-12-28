@@ -1,5 +1,5 @@
 <idea-plugin>
-  <id>com.bytelab.nocheckout.probe</id>
+  <id>com.byte.nocheckout.probe</id>
   <name>Merge Without Checkout Probe</name>
   <version>1</version>
   <vendor>BYTE</vendor>
@@ -8,9 +8,9 @@
   <dependencies>
     <plugin id="com.intellij.modules.platform"/>
     <plugin id="Git4Idea"/>
-    <plugin id="com.bytelab.nocheckout"/>
+    <plugin id="com.byte.nocheckout"/>
     <plugin id="org.jetbrains.plugins.github"/>
-    <module name="com.bytelab.nocheckout.github" namespace="bytelab"/>
+    <module name="com.byte.nocheckout.github" namespace="byteplugins"/>
     <module name="intellij.libraries.kotlinx.coroutines.core"/>
     <module name="intellij.platform.collaborationTools"/>
     <module name="intellij.platform.vcs"/>
@@ -25,6 +25,6 @@
     <module name="intellij.vcs.git.shared"/>
   </dependencies>
   <extensions defaultExtensionNs="com.intellij">
-    <appStarter id="nocheckoutProbe" implementation="com.bytelab.nocheckout.probe.Probe"/>
+    <appStarter id="nocheckoutProbe" implementation="com.byteplugins.nocheckout.probe.Probe"/>
   </extensions>
 </idea-plugin>

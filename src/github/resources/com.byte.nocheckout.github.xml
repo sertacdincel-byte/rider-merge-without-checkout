@@ -1,0 +1,25 @@
+<idea-plugin visibility="public">
+  <dependencies>
+    <plugin id="com.byte.nocheckout"/>
+    <plugin id="Git4Idea"/>
+    <plugin id="org.jetbrains.plugins.github"/>
+    <module name="intellij.libraries.kotlinx.coroutines.core"/>
+    <module name="intellij.platform.collaborationTools"/>
+    <module name="intellij.platform.collaborationTools.shared"/>
+    <module name="intellij.platform.vcs.dvcs"/>
+    <module name="intellij.platform.vcs.impl.shared"/>
+    <module name="intellij.vcs.git.backend"/>
+    <module name="intellij.vcs.git.shared"/>
+  </dependencies>
+  <projectListeners>
+    <listener class="com.byteplugins.nocheckout.github.ConflictRows" topic="com.intellij.openapi.wm.ex.ToolWindowManagerListener"/>
+  </projectListeners>
+  <actions>
+    <action id="MergeWithoutCheckout.PullRequest" class="com.byteplugins.nocheckout.github.PullRequestAction" text="Resolve Conflicts Without Checkout..." description="Merge the base branch into the branch of this pull request and push it, without checking it out">
+      <add-to-group group-id="Github.PullRequest.Details.Popup" anchor="last"/>
+    </action>
+    <action id="MergeWithoutCheckout.ShowConflict" class="com.byteplugins.nocheckout.github.ShowConflictAction" text="Show Conflict" description="Show both sides of the conflict in this file and what they started from">
+      <add-to-group group-id="Github.PullRequest.Changes.Popup" anchor="first"/>
+    </action>
+  </actions>
+</idea-plugin>

@@ -60,6 +60,8 @@ Bir kez kur, güncellemeler Rider üzerinden kendiliğinden gelsin.
 3. **Marketplace** sekmesinde **Merge Without Checkout** ara ve **Install**'a bas.
 4. Rider'ı yeniden başlat.
 
+**0.4.0'dan eski bir sürüm mü kurulu?** 0.4.0 yeni bir eklenti kimliği taşıdığı için Rider onu kendiliğinden güncellemez. Yukarıdaki adımları bir kez uygula, yeni sürüm eskisinin yerine geçer.
+
 **Çalışıyor mu?** Branch popup'ında, açık olan dışında bir branch'e sağ tıkla. Menüde **Merge Another Branch into This (No Checkout)...** olmalı.
 
 <details>
@@ -128,7 +130,7 @@ Kırmızı bir dosyaya sağ tıkla ve **Show Conflict** de. Without checkout'un 
 | Merge duruyor ve dosya adları yazıyor | Bunlar eklentinin çözmediği türden conflict'ler, bkz. *Bilmekte fayda var*. Onlar için branch'i checkout et. |
 | *Merge Without Checkout* Marketplace sekmesinde çıkmıyor | **Manage Plugin Repositories…** altındaki adresi ve bilgisayarının github.com'a erişebildiğini kontrol et. |
 
-Çözülmedi mi? **Help → Show Log in Explorer** ile `idea.log`'u aç, `com.bytelab.nocheckout` ara ve [bir issue aç](https://github.com/sertacdincel-byte/rider-merge-without-checkout/issues).
+Çözülmedi mi? **Help → Show Log in Explorer** ile `idea.log`'u aç, `nocheckout` ara ve [bir issue aç](https://github.com/sertacdincel-byte/rider-merge-without-checkout/issues).
 
 ## Geliştirme
 

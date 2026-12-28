@@ -28,7 +28,7 @@ Invoke-Javac 'src\main\java' $classes '' @('-Xlint:all')
 Invoke-Javac 'src\test\java' $tests $classes @('-Xlint:all')
 Invoke-Javac 'src\plugin\java' $plugin "$classes;$ide" @('-nowarn', '-proc:none')
 Invoke-Javac 'src\github\java' $github "$classes;$plugin;$ide" @('-nowarn', '-proc:none')
-& $java '-Dstdout.encoding=UTF-8' -cp "$classes;$tests" com.bytelab.nocheckout.core.CoreTest
+& $java '-Dstdout.encoding=UTF-8' -cp "$classes;$tests" com.byteplugins.nocheckout.core.CoreTest
 if ($LASTEXITCODE) { throw 'core tests failed' }
 Copy-Item (Join-Path $root 'src\plugin\resources\*') $plugin -Recurse
 Copy-Item (Join-Path $root 'src\github\resources\*') $github -Recurse
@@ -43,7 +43,7 @@ if ($Jdeps) {
     $embedded = @('core', 'core.impl', 'core.ui', 'editor.ui', 'diff', 'ide', 'ide.core', 'ide.impl', 'util', 'util.ui', 'analysis' | ForEach-Object { "intellij.platform.$_" })
     # These come with the plugin they belong to.
     $owners = @{ 'intellij.vcs.github' = 'org.jetbrains.plugins.github' }
-    foreach ($part in @($plugin, $info), @($github, ([xml](Get-Content (Join-Path $github 'com.bytelab.nocheckout.github.xml') -Encoding UTF8)).'idea-plugin')) {
+    foreach ($part in @($plugin, $info), @($github, ([xml](Get-Content (Join-Path $github 'com.byte.nocheckout.github.xml') -Encoding UTF8)).'idea-plugin')) {
         $used = & $Jdeps --multi-release 21 --ignore-missing-deps -verbose:package -cp "$classes;$plugin;$RiderHome\lib\*;$RiderHome\plugins\platform-vcs-plugin\lib\modules\*;$RiderHome\plugins\vcs-git\lib\*;$RiderHome\plugins\vcs-git\lib\modules\*;$RiderHome\plugins\vcs-github\lib\*" $part[0] | Select-String '->\s+(?:com\.intellij|git4idea|org\.jetbrains\.plugins|kotlinx)\S*\s+(\S+\.jar)\s*$' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique
         if (-not $used) { throw 'jdeps found no use of Rider at all' }
         $declared = @($part[1].dependencies.module.name) + @($part[1].dependencies.plugin.id)
@@ -67,14 +67,14 @@ function New-Jar([string]$Path, [string[]]$Folders) {
 $jar = Join-Path $build 'mergewithoutcheckout.jar'
 New-Jar $jar $classes, $plugin
 # A part of its own, which Rider leaves out where its GitHub plugin is disabled.
-$githubJar = Join-Path $build 'com.bytelab.nocheckout.github.jar'
+$githubJar = Join-Path $build 'com.byte.nocheckout.github.jar'
 New-Jar $githubJar $github
 $dist = (New-Item -ItemType Directory -Force (Join-Path $build 'distributions')).FullName
 $zipPath = Join-Path $dist "MergeWithoutCheckout-$version.zip"
 $z = [IO.Compression.ZipFile]::Open($zipPath, 'Create')
 try {
     [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $jar, 'MergeWithoutCheckout/lib/mergewithoutcheckout.jar') | Out-Null
-    [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $githubJar, 'MergeWithoutCheckout/lib/modules/com.bytelab.nocheckout.github.jar') | Out-Null
+    [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $githubJar, 'MergeWithoutCheckout/lib/modules/com.byte.nocheckout.github.jar') | Out-Null
 } finally { $z.Dispose() }
 
 # A Rider of its own, with separate settings and no window, has to accept the plugin; it logs the reason when it does not.
@@ -94,7 +94,7 @@ function Start-Rider([string[]]$Arguments, [int]$Seconds) {
 function Assert-Loads([string]$Where) {
     Start-Rider @('listBundledPlugins', "`"$iso\bundled.txt`"") 60
     $log = Get-Content (Join-Path $iso 'log\idea.log') -Encoding UTF8
-    $log | Select-String 'com\.bytelab\.nocheckout.*(isn.t loaded|not visible|depends on)' | Select-Object -First 3 | ForEach-Object { Write-Warning $_.Line }
+    $log | Select-String 'com\.byte(plugins)?\.nocheckout.*(isn.t loaded|not visible|depends on)' | Select-Object -First 3 | ForEach-Object { Write-Warning $_.Line }
     if (-not ($log | Select-String 'Loaded custom plugins:.*Merge Without Checkout \(')) { throw "Rider $Where did not load the plugin" }
     Write-Host "Rider $Where loads the plugin"
 }

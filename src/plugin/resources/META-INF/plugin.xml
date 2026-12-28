@@ -1,7 +1,7 @@
 <idea-plugin url="https://github.com/sertacdincel-byte/rider-merge-without-checkout">
-  <id>com.bytelab.nocheckout</id>
+  <id>com.byte.nocheckout</id>
   <name>Merge Without Checkout</name>
-  <version>0.3.1</version>
+  <version>0.4.0</version>
   <vendor>BYTE</vendor>
   <description><![CDATA[
     <p>Merges one Git branch into another, solves the conflicts and pushes, without checking the branch out. No file of the project changes, so Unity does not import or compile anything.</p>
@@ -17,6 +17,10 @@
     <p><a href="https://github.com/sertacdincel-byte/rider-merge-without-checkout#readme">Documentation</a> &middot; <a href="https://github.com/sertacdincel-byte/rider-merge-without-checkout/blob/main/README.tr.md">T&uuml;rk&ccedil;e</a> &middot; <a href="https://github.com/sertacdincel-byte/rider-merge-without-checkout/issues">Report an issue</a></p>
   ]]></description>
   <change-notes><![CDATA[
+    <p><b>0.4.0</b></p>
+    <ul>
+      <li>New plugin id, under the BYTE name. Rider sees this version as a new plugin and does not offer it as an update: install it once, then restart Rider. It takes the place of the older version.</li>
+    </ul>
     <p><b>0.3.1</b></p>
     <ul>
       <li>The vendor is now shown as BYTE.</li>
@@ -49,11 +53,11 @@
     <module name="intellij.vcs.git.backend"/>
     <module name="intellij.vcs.git.shared"/>
   </dependencies>
-  <content namespace="bytelab">
-    <module name="com.bytelab.nocheckout.github" loading="optional"/>
+  <content namespace="byteplugins">
+    <module name="com.byte.nocheckout.github" loading="optional"/>
   </content>
   <actions>
-    <action id="MergeWithoutCheckout.MergeInto" class="com.bytelab.nocheckout.MergeIntoAction" text="Merge Another Branch into This (No Checkout)...">
+    <action id="MergeWithoutCheckout.MergeInto" class="com.byteplugins.nocheckout.MergeIntoAction" text="Merge Another Branch into This (No Checkout)...">
       <add-to-group group-id="Git.Branch.Backend" relative-to-action="Git.CreateNewWorkingTree" anchor="before"/>
     </action>
   </actions>

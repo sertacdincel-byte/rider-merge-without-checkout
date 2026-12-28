@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0 — 2026-12-28
+
+- New plugin id, under the BYTE name. Rider sees this version as a new plugin and does not offer it as an update: install it once, then restart Rider. It takes the place of the older version.
+
 ## 0.3.1 — 2026-12-28
 
 - The vendor is now shown as BYTE.

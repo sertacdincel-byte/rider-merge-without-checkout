@@ -60,6 +60,8 @@ Set it up once, and updates arrive through Rider by themselves.
 3. In the **Marketplace** tab, search for **Merge Without Checkout** and press **Install**.
 4. Restart Rider.
 
+**Have a version older than 0.4.0?** Rider does not update it by itself, because 0.4.0 has a new plugin id. Follow the steps above once; the new version takes the place of the old one.
+
 **Does it work?** Right-click a branch other than the current one in the branch popup. **Merge Another Branch into This (No Checkout)...** should be in the menu.
 
 <details>
@@ -128,7 +130,7 @@ Right-click a red file and choose **Show Conflict**. **Show conflicts**, beside 
 | The merge stops and names files | Those conflicts are of a kind the plugin does not solve, see *Good to know*. Check out the branch for them. |
 | *Merge Without Checkout* is not in the Marketplace tab | Check the address under **Manage Plugin Repositories…**, and that your computer can reach github.com. |
 
-Still stuck? Open **Help → Show Log in Explorer**, search `idea.log` for `com.bytelab.nocheckout` and [open an issue](https://github.com/sertacdincel-byte/rider-merge-without-checkout/issues).
+Still stuck? Open **Help → Show Log in Explorer**, search `idea.log` for `nocheckout` and [open an issue](https://github.com/sertacdincel-byte/rider-merge-without-checkout/issues).
 
 ## Development
 
