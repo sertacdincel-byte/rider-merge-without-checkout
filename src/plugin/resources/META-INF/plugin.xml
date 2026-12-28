@@ -1,8 +1,8 @@
 <idea-plugin url="https://github.com/sertacdincel-byte/rider-merge-without-checkout">
   <id>com.bytelab.nocheckout</id>
   <name>Merge Without Checkout</name>
-  <version>0.3.0</version>
-  <vendor>Bytelab</vendor>
+  <version>0.3.1</version>
+  <vendor>BYTE</vendor>
   <description><![CDATA[
     <p>Merges one Git branch into another, solves the conflicts and pushes, without checking the branch out. No file of the project changes, so Unity does not import or compile anything.</p>
     <ul>
@@ -17,6 +17,10 @@
     <p><a href="https://github.com/sertacdincel-byte/rider-merge-without-checkout#readme">Documentation</a> &middot; <a href="https://github.com/sertacdincel-byte/rider-merge-without-checkout/blob/main/README.tr.md">T&uuml;rk&ccedil;e</a> &middot; <a href="https://github.com/sertacdincel-byte/rider-merge-without-checkout/issues">Report an issue</a></p>
   ]]></description>
   <change-notes><![CDATA[
+    <p><b>0.3.1</b></p>
+    <ul>
+      <li>The vendor is now shown as BYTE.</li>
+    </ul>
     <p><b>0.3.0</b></p>
     <ul>
       <li>In a pull request with conflicts, the files in conflict are red in the list of changes.</li>

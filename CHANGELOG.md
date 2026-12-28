@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 — 2026-12-28
+
+- The vendor is now shown as BYTE.
+
 ## 0.3.0 — 2026-12-27
 
 - In a pull request with conflicts, the files in conflict are red in Rider's own list of changes, with the word "conflict".

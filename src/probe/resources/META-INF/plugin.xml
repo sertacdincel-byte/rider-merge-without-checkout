@@ -2,7 +2,7 @@
   <id>com.bytelab.nocheckout.probe</id>
   <name>Merge Without Checkout Probe</name>
   <version>1</version>
-  <vendor>Bytelab</vendor>
+  <vendor>BYTE</vendor>
   <description>Tries the plugin inside a windowless Rider. Never part of the distribution.</description>
   <idea-version since-build="263"/>
   <dependencies>
